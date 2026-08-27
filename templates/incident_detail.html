@@ -1,0 +1,701 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Incident Details – Pulse AI Operations Agent{% endblock %}
+
+{% block content %}
+<div id="incident-loading" class="loading-overlay">
+  <div class="spinner"></div>
+  <span>Loading incident details...</span>
+</div>
+
+<div id="incident-content" style="display:none;">
+  <!-- Header -->
+  <div class="flex-between mb-24">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <a href="/" style="color:var(--text-muted);text-decoration:none;font-size:13px;">← Dashboard</a>
+        <span class="text-muted">/</span>
+        <span class="text-xs text-muted">Incident #<span id="inc-id"></span></span>
+      </div>
+      <h1 class="page-title" id="inc-title">Loading...</h1>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;" id="inc-badges"></div>
+    </div>
+    <div style="display:flex;gap:8px;" id="action-buttons"></div>
+  </div>
+
+  <!-- Workflow Timeline -->
+  <div class="card mb-24">
+    <div class="section-title mb-16">🗺️ Detect-to-Learn Timeline</div>
+    <div class="workflow-steps" id="workflow-steps"></div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="grid-2 mb-24">
+    <!-- Left: AI Analysis -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      
+      <!-- Revenue Impact -->
+      <div class="card">
+        <div class="section-title mb-16">💰 Revenue Impact</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="outcome-box">
+            <div class="label">Revenue at Risk</div>
+            <div class="amount" style="color:var(--accent-red)" id="inc-revenue-at-risk">--</div>
+          </div>
+          <div class="outcome-box actual">
+            <div class="label">Recovered</div>
+            <div class="amount" id="inc-recovered">--</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+            <span class="text-muted">Recovery Progress</span>
+            <span id="recovery-pct-text" class="text-secondary">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="recovery-bar" style="width:0%;background:var(--gradient-success)"></div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:16px;font-size:12px;">
+          <span class="text-muted">Anomaly Score: <span class="font-mono font-bold text-secondary" id="inc-anomaly-score">--</span>σ</span>
+          <span class="text-muted">Detected: <span class="font-mono text-secondary" id="inc-detected-at">--</span></span>
+        </div>
+      </div>
+
+      <!-- AI Intelligence Summary -->
+      <div class="ai-summary-panel mb-24" id="ai-summary-panel" style="display:none;">
+        <div class="ai-summary-header">
+          <span style="font-size:20px;">🧠</span>
+          <div>
+            <div class="ai-summary-title">AI Intelligence Summary</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Real-time analysis by Pulse AI Agent</div>
+          </div>
+        </div>
+        <div class="ai-summary-grid">
+          <div class="ai-summary-item">
+            <div class="ai-summary-item-label">🔬 Root Cause</div>
+            <div class="ai-summary-item-value" id="sum-root-cause" style="font-size:12px;font-family:inherit;font-weight:500;">—</div>
+          </div>
+          <div class="ai-summary-item">
+            <div class="ai-summary-item-label">✅ Recommended Action</div>
+            <div class="ai-summary-item-value" id="sum-rec-action" style="font-size:12px;font-family:inherit;font-weight:500;">—</div>
+          </div>
+          <div class="ai-summary-item">
+            <div class="ai-summary-item-label">💡 AI Confidence</div>
+            <div class="ai-summary-item-value" id="sum-confidence" style="color:#8b5cf6;">—</div>
+            <div class="ai-confidence-bar"><div class="ai-confidence-fill" id="sum-confidence-bar" style="width:0%"></div></div>
+          </div>
+          <div class="ai-summary-item">
+            <div class="ai-summary-item-label">💰 Expected Recovery</div>
+            <div class="ai-summary-item-value" id="sum-expected" style="color:#10b981;">—</div>
+          </div>
+          <div class="ai-summary-item">
+            <div class="ai-summary-item-label">📈 Actual Recovery</div>
+            <div class="ai-summary-item-value" id="sum-actual" style="color:#3b82f6;">—</div>
+          </div>
+          <div class="ai-summary-item">
+            <div class="ai-summary-item-label">🎯 Why This Action</div>
+            <div class="ai-summary-item-value" id="sum-why" style="font-size:11px;font-family:inherit;font-weight:500;">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Root Cause -->
+      <div class="card">
+        <div class="section-title mb-16">🔬 Root Cause Analysis</div>
+        <div class="root-cause-block" id="inc-root-cause">
+          <span class="text-muted">Investigation not yet started. Click "Investigate" to analyze this incident.</span>
+        </div>
+        <div id="contributing-factors" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- AI Recommendation -->
+      <div class="card">
+        <div class="section-title mb-16">🤖 AI Recommendation</div>
+        <div class="recommendation-block" id="inc-recommendation">
+          <span class="text-muted">Waiting for investigation to complete...</span>
+        </div>
+        <div id="llm-badge" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- Evidence -->
+      <div class="card">
+        <div class="section-title mb-16">📊 Evidence Data</div>
+        <div class="evidence-grid" id="inc-evidence"></div>
+      </div>
+    </div>
+
+    <!-- Right: Action Simulator + Actions -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- AI Decision Explanation -->
+      <div class="ai-decision-box" id="ai-decision-box" style="display:none;">
+        <div class="ai-decision-header">
+          <div class="ai-decision-icon">🤖</div>
+          <div>
+            <div class="ai-decision-title" id="ai-dec-title">Why did the agent choose this action?</div>
+            <div class="ai-decision-subtitle">AI reasoning based on historical patterns &amp; live data</div>
+          </div>
+        </div>
+        <div class="ai-decision-insight" id="ai-dec-insight">Analyzing...</div>
+        <div class="ai-decision-stats">
+          <div class="ai-stat-chip">
+            <div class="ai-stat-label">Historical Match</div>
+            <div class="ai-stat-value" id="ai-dec-hist" style="color:#8b5cf6;">—</div>
+          </div>
+          <div class="ai-stat-chip">
+            <div class="ai-stat-label">Expected Recovery</div>
+            <div class="ai-stat-value" id="ai-dec-recovery" style="color:#10b981;">—</div>
+          </div>
+          <div class="ai-stat-chip">
+            <div class="ai-stat-label">Confidence</div>
+            <div class="ai-stat-value" id="ai-dec-conf" style="color:#3b82f6;">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Counterfactual Simulator -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">⚡ Counterfactual Action Simulator</div>
+          <button class="btn btn-sm btn-ghost" onclick="rerunSimulation()" id="sim-btn">↻ Re-run</button>
+        </div>
+        <p class="text-xs text-muted mb-16">Comparing possible actions and estimating expected recovery, risk, and confidence using real demo data.</p>
+        <div id="simulations-container">
+          <div class="loading-overlay"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Current Action -->
+      <div class="card" id="current-action-card" style="display:none;">
+        <div class="section-title mb-16">🎯 Agent Decision</div>
+        <div id="current-action-content"></div>
+      </div>
+
+      <!-- Action Result -->
+      <div class="card" id="action-result-card" style="display:none;">
+        <div class="section-title mb-16">✅ Action Result</div>
+        <div id="action-result-content"></div>
+        <!-- Before / After -->
+        <div id="before-after-section" style="display:none;margin-top:16px;">
+          <div style="font-size:12px;color:var(--text-muted);font-weight:600;margin-bottom:4px;">📊 Before / After Result</div>
+          <div class="before-after-grid">
+            <div class="ba-box">
+              <div class="ba-label">Before (Revenue at Risk)</div>
+              <div class="ba-value before" id="ba-before">—</div>
+            </div>
+            <div class="ba-arrow">→</div>
+            <div class="ba-box">
+              <div class="ba-label">After (Recovered)</div>
+              <div class="ba-value after" id="ba-after">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Outcome Verification -->
+      <div class="card" id="outcome-card" style="display:none;">
+        <div class="section-title mb-16">📈 Outcome Learning</div>
+        <div id="outcome-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Action Modal -->
+<div id="approval-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;align-items:center;justify-content:center;">
+  <div class="card" style="max-width:480px;width:90%;">
+    <div class="section-title mb-16">👤 Human Approval Required</div>
+    <div id="modal-content"></div>
+    <div style="display:flex;gap:12px;margin-top:20px;">
+      <button class="btn btn-success" onclick="approveAction()" id="approve-btn">✅ Approve & Execute</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Reject</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const incidentId = window.location.pathname.split('/').filter(Boolean)[1];
+let incidentData = null;
+let currentAction = null;
+
+const WORKFLOW_STAGES = [
+  { id: 'detect', icon: '🔍', label: 'Detect' },
+  { id: 'investigate', icon: '🔬', label: 'Investigate' },
+  { id: 'simulate', icon: '⚡', label: 'Simulate' },
+  { id: 'decide', icon: '🧠', label: 'Decide' },
+  { id: 'act', icon: '⚙️', label: 'Act' },
+  { id: 'verify', icon: '✅', label: 'Verify' },
+  { id: 'learn', icon: '📚', label: 'Learn' },
+];
+
+const STATUS_TO_STAGE = {
+  detected: 'detect', investigating: 'investigate', simulating: 'simulate',
+  deciding: 'decide', awaiting_approval: 'decide', acting: 'act',
+  verifying: 'verify', resolved: 'learn', learning: 'learn', closed: 'learn',
+};
+
+async function loadIncident() {
+  try {
+    const data = await apiGet(`/api/incidents/${incidentId}/`);
+    incidentData = data;
+    renderIncident(data);
+    document.getElementById('incident-loading').style.display = 'none';
+    document.getElementById('incident-content').style.display = 'block';
+  } catch (e) {
+    document.getElementById('incident-loading').innerHTML = `<div class="text-danger">Error: ${e.message}</div>`;
+  }
+}
+
+function renderIncident(data) {
+  document.title = `#${data.id} ${data.title} – Pulse`;
+  document.getElementById('inc-id').textContent = data.id;
+  document.getElementById('inc-title').textContent = data.title;
+  
+  document.getElementById('inc-badges').innerHTML = `
+    ${severityBadge(data.severity)}
+    ${statusBadge(data.status)}
+    ${data.is_demo ? '<span class="badge badge-purple">🎮 Demo</span>' : ''}
+  `;
+
+  // Revenue
+  document.getElementById('inc-revenue-at-risk').textContent = formatCurrencyFull(data.revenue_at_risk);
+  const recovered = parseFloat(data.recovered_revenue);
+  const atRisk = parseFloat(data.revenue_at_risk);
+  document.getElementById('inc-recovered').textContent = recovered > 0 ? formatCurrencyFull(recovered) : '$0';
+  
+  const pct = atRisk > 0 ? Math.min(100, (recovered / atRisk) * 100) : 0;
+  document.getElementById('recovery-pct-text').textContent = formatPct(pct);
+  setTimeout(() => {
+    document.getElementById('recovery-bar').style.width = pct + '%';
+    document.getElementById('recovery-bar').style.transition = 'width 1s ease';
+  }, 300);
+
+  document.getElementById('inc-anomaly-score').textContent = parseFloat(data.anomaly_score).toFixed(1);
+  document.getElementById('inc-detected-at').textContent = formatDate(data.detected_at);
+
+  // Root cause
+  if (data.root_cause) {
+    document.getElementById('inc-root-cause').textContent = data.root_cause;
+  }
+
+  // Recommendation
+  if (data.ai_recommendation) {
+    document.getElementById('inc-recommendation').textContent = data.ai_recommendation;
+  }
+
+  // Evidence
+  renderEvidence(data.evidence);
+
+  // Simulations
+  if (data.simulations && data.simulations.length > 0) {
+    renderSimulations(data.simulations, data.revenue_at_risk);
+  } else {
+    document.getElementById('simulations-container').innerHTML = `<div class="empty-state" style="padding:24px 0;"><p>Simulation will run automatically after investigation.</p></div>`;
+  }
+
+  // Action
+  if (data.actions && data.actions.length > 0) {
+    currentAction = data.actions[0];
+    renderCurrentAction(currentAction);
+    
+    if (currentAction.result && currentAction.result.message) {
+      renderActionResult(currentAction.result);
+    }
+  }
+
+  // Outcomes
+  if (data.outcomes && data.outcomes.length > 0) {
+    renderOutcome(data.outcomes[0]);
+  }
+
+  // Workflow
+  renderWorkflow(data.status, data.timeline || []);
+
+  // Action buttons
+  renderActionButtons(data);
+
+  // AI Summary panel
+  renderAISummary(data);
+
+  // AI Decision Explanation
+  if (data.actions && data.actions.length > 0) {
+    renderAIDecision(data.actions[0], data);
+  }
+
+  // Before/After
+  if (data.actions && data.actions.length > 0 && data.actions[0].result) {
+    renderBeforeAfter(data);
+  }
+}
+
+function renderWorkflow(currentStatus, timeline) {
+  const activeStage = STATUS_TO_STAGE[currentStatus] || 'detect';
+  const completedStages = new Set(timeline.map(t => t.stage));
+  
+  const stepsEl = document.getElementById('workflow-steps');
+  stepsEl.innerHTML = WORKFLOW_STAGES.map((stage, i) => {
+    const isCompleted = completedStages.has(stage.id);
+    const isActive = stage.id === activeStage && !isCompleted;
+    const cls = isCompleted ? 'completed' : isActive ? 'active' : '';
+    return `
+      <div class="workflow-step ${cls}">
+        ${stage.icon} ${stage.label}
+      </div>
+      ${i < WORKFLOW_STAGES.length - 1 ? '<div class="workflow-arrow">→</div>' : ''}
+    `;
+  }).join('');
+}
+
+// ─── AI Summary Panel ────────────────────────────────────────────────────────
+function renderAISummary(data) {
+  const panel = document.getElementById('ai-summary-panel');
+  if (!data.root_cause && !data.ai_recommendation) return;
+  panel.style.display = 'block';
+
+  const action = data.actions && data.actions[0];
+  const outcome = data.outcomes && data.outcomes[0];
+  const sim = data.simulations && data.simulations.find(s => s.is_recommended);
+
+  if (data.root_cause) {
+    document.getElementById('sum-root-cause').textContent = data.root_cause.slice(0, 80) + (data.root_cause.length > 80 ? '…' : '');
+  }
+  if (action) {
+    document.getElementById('sum-rec-action').textContent = action.action_type_display || action.action_type.replace(/_/g,' ');
+    const conf = Math.round((action.confidence || 0) * 100);
+    document.getElementById('sum-confidence').textContent = conf + '%';
+    setTimeout(() => {
+      document.getElementById('sum-confidence-bar').style.width = conf + '%';
+    }, 400);
+    document.getElementById('sum-expected').textContent = formatCurrencyFull(action.expected_recovery || 0);
+    document.getElementById('sum-why').textContent = action.reasoning ? action.reasoning.slice(0, 80) + '…' : '—';
+  } else if (sim) {
+    document.getElementById('sum-rec-action').textContent = sim.action_label || '—';
+    const conf = Math.round((sim.confidence || 0) * 100);
+    document.getElementById('sum-confidence').textContent = conf + '%';
+    setTimeout(() => {
+      document.getElementById('sum-confidence-bar').style.width = conf + '%';
+    }, 400);
+    document.getElementById('sum-expected').textContent = formatCurrencyFull(sim.estimated_recovery || 0);
+  }
+  if (outcome) {
+    document.getElementById('sum-actual').textContent = formatCurrencyFull(outcome.actual_recovery || 0);
+  } else if (data.recovered_revenue && parseFloat(data.recovered_revenue) > 0) {
+    document.getElementById('sum-actual').textContent = formatCurrencyFull(data.recovered_revenue);
+  }
+}
+
+// ─── AI Decision Explanation ─────────────────────────────────────────────────
+function renderAIDecision(action, data) {
+  const box = document.getElementById('ai-decision-box');
+  if (!action || !action.reasoning) return;
+  box.style.display = 'block';
+
+  const actionName = action.action_type_display || action.action_type.replace(/_/g,' ');
+  document.getElementById('ai-dec-title').textContent = `🤖 Why did the agent choose ${actionName}?`;
+
+  const outcome = data.outcomes && data.outcomes[0];
+  const histPct = outcome ? Math.round(outcome.accuracy_score * 100) : Math.round((action.confidence || 0.9) * 100);
+  const insight = `Similar incidents achieved ${histPct}% recovery with this strategy. ${action.reasoning}`;
+  document.getElementById('ai-dec-insight').textContent = insight;
+
+  document.getElementById('ai-dec-hist').textContent = histPct + '%';
+  document.getElementById('ai-dec-recovery').textContent = formatCurrencyFull(action.expected_recovery || 0);
+  document.getElementById('ai-dec-conf').textContent = Math.round((action.confidence || 0) * 100) + '%';
+}
+
+// ─── Before / After Result ────────────────────────────────────────────────────
+function renderBeforeAfter(data) {
+  const section = document.getElementById('before-after-section');
+  const action = data.actions[0];
+  if (!action || !action.result) return;
+
+  section.style.display = 'block';
+  document.getElementById('ba-before').textContent = formatCurrencyFull(data.revenue_at_risk || 0);
+  const recovered = action.result.recovered_amount || parseFloat(data.recovered_revenue) || 0;
+  document.getElementById('ba-after').textContent = formatCurrencyFull(recovered);
+}
+
+function renderEvidence(evidence) {
+  if (!evidence) return;
+  const skip = ['detection_method', 'z_score'];
+  const formatters = {
+    failure_rate: v => formatPct(v * 100),
+    abandonment_rate: v => formatPct(v * 100),
+    baseline_rate: v => formatPct(v * 100),
+    overdue_amount: v => formatCurrencyFull(v),
+    top_amount: v => formatCurrencyFull(v),
+    churn_rate: v => formatPct(v * 100),
+    anomaly_score: v => `${parseFloat(v).toFixed(1)}σ`,
+  };
+  const labels = {
+    failure_rate: 'Failure Rate', baseline_rate: 'Baseline Rate',
+    abandonment_rate: 'Abandonment Rate', overdue_amount: 'Overdue Amount',
+    overdue_count: 'Overdue Invoices', avg_days_overdue: 'Avg Days Overdue',
+    failed_transactions: 'Failed Txns', affected_transactions: 'Affected Txns',
+    daily_checkouts: 'Daily Checkouts', avg_cart_value: 'Avg Cart Value',
+    top_customers: 'Top Accounts', anomaly_score: 'Anomaly Score',
+  };
+
+  const items = Object.entries(evidence)
+    .filter(([k, v]) => !skip.includes(k) && typeof v !== 'object' && v !== null)
+    .slice(0, 8);
+
+  document.getElementById('inc-evidence').innerHTML = items.map(([k, v]) => {
+    const formatted = formatters[k] ? formatters[k](v) : (typeof v === 'number' && v > 1000 ? formatCurrency(v) : v);
+    return `<div class="evidence-item">
+      <div class="evidence-key">${labels[k] || k.replace(/_/g,' ')}</div>
+      <div class="evidence-value">${formatted}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSimulations(simulations, revenueAtRisk) {
+  const container = document.getElementById('simulations-container');
+  if (!simulations || simulations.length === 0) {
+    container.innerHTML = '<p class="text-muted text-sm">No simulations available.</p>';
+    return;
+  }
+
+  container.innerHTML = simulations.map(sim => `
+    <div class="sim-card ${sim.is_recommended ? 'recommended' : ''} mb-16">
+      <div class="sim-card-header">
+        <div>
+          <div class="font-bold text-sm" style="color:var(--text-primary)">${sim.action_label}</div>
+          ${sim.is_recommended ? '<span class="badge badge-blue" style="margin-top:4px;">⭐ Recommended</span>' : ''}
+        </div>
+        <div class="sim-recovery">${formatPct(sim.recovery_percentage)}</div>
+      </div>
+      <div class="sim-bar-container">
+        <div class="sim-bar" style="width:${sim.recovery_percentage}%"></div>
+      </div>
+      <div class="sim-metrics">
+        <span>Est. Recovery: <span>${formatCurrencyFull(sim.estimated_recovery)}</span></span>
+        <span>Risk: <span style="color:${sim.risk_score > 0.3 ? 'var(--accent-red)' : sim.risk_score > 0.15 ? 'var(--accent-amber)' : 'var(--accent-emerald)'}">${formatPct(sim.risk_score * 100)}</span></span>
+        <span>Confidence: <span>${formatPct(sim.confidence * 100)}</span></span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+        <div>
+          <div class="text-xs text-muted mb-16" style="margin-bottom:6px;">✅ Pros</div>
+          <div class="pro-con-list">${(sim.pros || []).map(p => `<div class="pro-item">✓ ${p}</div>`).join('')}</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted" style="margin-bottom:6px;">⚠️ Cons</div>
+          <div class="pro-con-list">${(sim.cons || []).map(c => `<div class="con-item">✗ ${c}</div>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCurrentAction(action) {
+  const card = document.getElementById('current-action-card');
+  const content = document.getElementById('current-action-content');
+  card.style.display = 'block';
+  
+  content.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div class="font-bold text-sm" style="color:var(--text-primary)">${action.action_type_display || action.action_type.replace(/_/g,' ')}</div>
+        ${riskBadge(action.risk_level)}
+      </div>
+      ${statusBadge(action.status)}
+    </div>
+    <div class="insight-block" style="margin-bottom:12px;">${action.reasoning || 'No reasoning provided.'}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:12px;">
+      <div class="evidence-item">
+        <div class="evidence-key">Expected Recovery</div>
+        <div class="evidence-value text-success">${formatCurrency(action.expected_recovery)}</div>
+      </div>
+      <div class="evidence-item">
+        <div class="evidence-key">Recovery %</div>
+        <div class="evidence-value">${formatPct(action.expected_recovery_pct)}</div>
+      </div>
+      <div class="evidence-item">
+        <div class="evidence-key">Confidence</div>
+        <div class="evidence-value">${formatPct(action.confidence * 100)}</div>
+      </div>
+    </div>
+    ${action.requires_approval ? '<div style="margin-top:12px;"><span class="badge badge-high">👤 Requires Human Approval</span></div>' : ''}
+  `;
+}
+
+function renderActionResult(result) {
+  const card = document.getElementById('action-result-card');
+  const content = document.getElementById('action-result-content');
+  card.style.display = 'block';
+  
+  content.innerHTML = `
+    <div class="recommendation-block" style="margin-bottom:16px;">${result.message || 'Action completed.'}</div>
+    ${result.recovered_amount > 0 ? `<div class="text-success font-bold">💰 ${formatCurrencyFull(result.recovered_amount)} recovered</div>` : ''}
+  `;
+}
+
+function renderOutcome(outcome) {
+  const card = document.getElementById('outcome-card');
+  const content = document.getElementById('outcome-content');
+  card.style.display = 'block';
+
+  const accuracy = Math.round(outcome.accuracy_score * 100);
+  const diff = (outcome.actual_recovery_pct - outcome.predicted_recovery_pct).toFixed(1);
+  const diffColor = parseFloat(diff) >= 0 ? 'var(--accent-emerald)' : 'var(--accent-red)';
+
+  content.innerHTML = `
+    <div class="outcome-comparison mb-16">
+      <div class="outcome-box predicted">
+        <div class="label">Predicted Recovery</div>
+        <div class="amount">${formatPct(outcome.predicted_recovery_pct)}</div>
+        <div class="text-xs text-muted">${formatCurrencyFull(outcome.predicted_recovery)}</div>
+      </div>
+      <div class="outcome-box actual">
+        <div class="label">Actual Recovery</div>
+        <div class="amount">${formatPct(outcome.actual_recovery_pct)}</div>
+        <div class="text-xs text-muted">${formatCurrencyFull(outcome.actual_recovery)}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:12px;font-size:12px;">
+      <span class="text-muted">Prediction Accuracy: <span class="font-bold text-primary">${accuracy}%</span></span>
+      <span class="text-muted">Variance: <span style="color:${diffColor};font-weight:600">${parseFloat(diff) >= 0 ? '+' : ''}${diff}%</span></span>
+      <span>${outcome.was_successful ? '<span class="badge badge-resolved">✅ Successful</span>' : '<span class="badge badge-medium">⚠️ Partial</span>'}</span>
+    </div>
+    <div class="insight-block">${outcome.insight || 'Learning data recorded.'}</div>
+  `;
+}
+
+function renderActionButtons(data) {
+  const container = document.getElementById('action-buttons');
+  const buttons = [];
+
+  if (['detected', 'investigating'].includes(data.status)) {
+    buttons.push(`<button class="btn btn-primary" onclick="runInvestigation()" id="investigate-btn">🔬 Investigate & Simulate</button>`);
+  }
+  
+  if (data.status === 'awaiting_approval' && data.actions?.some(a => a.status === 'awaiting_approval')) {
+    buttons.push(`<button class="btn btn-primary" onclick="showApprovalModal()" id="approve-btn-main">👤 Review & Approve</button>`);
+  }
+  
+  if (['deciding', 'acting'].includes(data.status) && data.actions?.some(a => ['approved', 'recommended'].includes(a.status))) {
+    buttons.push(`<button class="btn btn-success" onclick="runAction()" id="execute-btn">⚙️ Execute Action</button>`);
+  }
+
+  if (data.status === 'verifying') {
+    buttons.push(`<button class="btn btn-primary" onclick="runVerification()" id="verify-btn">✅ Verify & Learn</button>`);
+  }
+
+  container.innerHTML = buttons.join('') || '';
+}
+
+// ─── Action Handlers ──────────────────────────────────────────────────────
+
+async function runInvestigation() {
+  const btn = document.getElementById('investigate-btn');
+  setButtonLoading(btn, true);
+  try {
+    showToast('🔬 AI is investigating the root cause...', 'info', 3000);
+    const result = await apiPost(`/api/incidents/${incidentId}/investigate/`);
+    showToast(`Investigation complete! ${result.using_llm ? '🤖 Used LLM' : '⚡ Used Fallback Mode'}`, 'success');
+    await loadIncident();
+  } catch (e) {
+    showToast('Investigation failed: ' + e.message, 'error');
+    setButtonLoading(btn, false, '🔬 Investigate & Simulate');
+  }
+}
+
+async function runAction() {
+  const btn = document.getElementById('execute-btn');
+  if (btn) setButtonLoading(btn, true);
+  try {
+    showToast('⚙️ Executing action...', 'info', 2000);
+    const result = await apiPost(`/api/incidents/${incidentId}/execute-action/`);
+    showToast(`✅ Action executed! Recovered: ${formatCurrency(result.recovered_amount || 0)}`, 'success');
+    await loadIncident();
+  } catch (e) {
+    showToast('Execution failed: ' + e.message, 'error');
+    if (btn) setButtonLoading(btn, false, '⚙️ Execute Action');
+  }
+}
+
+async function runVerification() {
+  const btn = document.getElementById('verify-btn');
+  setButtonLoading(btn, true);
+  try {
+    showToast('📊 Verifying outcome and updating learning...', 'info', 2000);
+    const result = await apiPost(`/api/incidents/${incidentId}/verify/`);
+    showToast('🧠 Learning updated! Outcome recorded.', 'success');
+    await loadIncident();
+  } catch (e) {
+    showToast('Verification failed: ' + e.message, 'error');
+    setButtonLoading(btn, false, '✅ Verify & Learn');
+  }
+}
+
+async function rerunSimulation() {
+  const btn = document.getElementById('sim-btn');
+  setButtonLoading(btn, true);
+  try {
+    const result = await apiGet(`/api/incidents/${incidentId}/simulate/`);
+    renderSimulations(result.simulations, result.revenue_at_risk);
+    showToast('Simulation refreshed', 'success', 2000);
+  } catch (e) {
+    showToast('Simulation failed: ' + e.message, 'error');
+  }
+  setButtonLoading(btn, false, '↻ Re-run');
+}
+
+function showApprovalModal() {
+  const modal = document.getElementById('approval-modal');
+  const content = document.getElementById('modal-content');
+  const action = incidentData?.actions?.find(a => a.status === 'awaiting_approval');
+  
+  if (!action) return;
+  
+  content.innerHTML = `
+    <p class="text-secondary mb-16">The agent has recommended the following action and requires your approval to proceed:</p>
+    <div class="card" style="background:var(--bg-input);padding:16px;margin-bottom:16px;">
+      <div class="font-bold text-primary">${action.action_type_display || action.action_type}</div>
+      <div class="text-sm text-muted mt-16" style="margin-top:8px;">${action.reasoning}</div>
+    </div>
+    <div style="display:flex;gap:16px;">
+      <div class="evidence-item" style="flex:1;"><div class="evidence-key">Expected Recovery</div><div class="evidence-value text-success">${formatCurrency(action.expected_recovery)}</div></div>
+      ${riskBadge(action.risk_level)}
+    </div>
+  `;
+  modal.style.display = 'flex';
+  currentAction = action;
+}
+
+function closeModal() {
+  document.getElementById('approval-modal').style.display = 'none';
+}
+
+async function approveAction() {
+  const btn = document.getElementById('approve-btn');
+  setButtonLoading(btn, true);
+  try {
+    await apiPost(`/api/incidents/${incidentId}/approve-action/`, {
+      action_id: currentAction?.id,
+      decision: 'approve',
+      approved_by: 'human_operator',
+    });
+    closeModal();
+    showToast('Action approved! Executing...', 'success');
+    // Auto-execute after approval
+    setTimeout(async () => {
+      await runAction();
+    }, 500);
+  } catch (e) {
+    showToast('Approval failed: ' + e.message, 'error');
+    setButtonLoading(btn, false, '✅ Approve & Execute');
+  }
+}
+
+// Close modal on backdrop click
+document.getElementById('approval-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+loadIncident();
+</script>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Agent Learning – Pulse AI Operations Agent{% endblock %}
+{% block nav_learning %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🧠 Agent Learning Dashboard</h1>
+  <p class="page-subtitle">Outcome Learning Loop – Comparing predicted vs actual results to improve future decisions</p>
+</div>
+
+<!-- Summary Metrics -->
+<div class="metrics-grid" id="learning-metrics">
+  <div class="loading-overlay"><div class="spinner"></div></div>
+</div>
+
+<!-- Key Insights -->
+<div class="card mb-24 fade-in">
+  <div class="section-title mb-16">💡 Key Learned Insights</div>
+  <div id="key-insights" class="grid-3">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- Strategy Performance + Accuracy Trend -->
+<div class="grid-2 mb-24">
+  <!-- Strategy Performance -->
+  <div class="card">
+    <div class="section-title mb-16">📊 Strategy Performance by Action Type</div>
+    <div id="strategy-table">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- Accuracy Trend -->
+  <div class="card">
+    <div class="section-title mb-16">📈 Prediction Accuracy Trend (Last 10 Outcomes)</div>
+    <div id="accuracy-chart" style="height:200px;position:relative;">
+      <div class="loading-overlay"><div class="spinner"></div></div>
+    </div>
+    <div id="accuracy-legend" style="margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- Incident Type Performance -->
+<div class="card mb-24">
+  <div class="section-title mb-16">🎯 Performance by Incident Type</div>
+  <div id="incident-type-table">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- Recent Outcomes -->
+<div class="card fade-in">
+  <div class="section-title mb-16">📋 Recent Learning Outcomes</div>
+  <div id="outcomes-table">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadLearning() {
+  try {
+    const data = await apiGet('/api/learning/');
+    renderLearningMetrics(data.summary);
+    renderKeyInsights(data.key_insights);
+    renderStrategyTable(data.strategy_performance);
+    renderAccuracyChart(data.accuracy_trend);
+    renderIncidentTypeTable(data.incident_type_performance);
+    renderOutcomesTable(data.recent_outcomes);
+  } catch (e) {
+    showToast('Failed to load learning data: ' + e.message, 'error');
+  }
+}
+
+function renderLearningMetrics(summary) {
+  const grid = document.getElementById('learning-metrics');
+  grid.innerHTML = `
+    <div class="metric-card">
+      <div class="metric-label">Total Outcomes</div>
+      <div class="metric-value accent">${summary.total_outcomes}</div>
+      <div class="metric-sub">Actions verified</div>
+      <div class="metric-icon">📊</div>
+    </div>
+    <div class="metric-card ${summary.success_rate >= 70 ? '' : 'danger'}">
+      <div class="metric-label">Success Rate</div>
+      <div class="metric-value ${summary.success_rate >= 70 ? 'success' : 'danger'}">${summary.success_rate}%</div>
+      <div class="metric-sub">${summary.successful_actions} successful actions</div>
+      <div class="metric-icon">🎯</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Prediction Accuracy</div>
+      <div class="metric-value ${summary.avg_accuracy >= 75 ? 'success' : ''}">${summary.avg_accuracy}%</div>
+      <div class="metric-sub">Predicted vs Actual</div>
+      <div class="metric-icon">🎲</div>
+    </div>
+    <div class="metric-card success">
+      <div class="metric-label">Total Recovered</div>
+      <div class="metric-value success">${formatCurrency(summary.total_recovered)}</div>
+      <div class="metric-sub">Across all verified outcomes</div>
+      <div class="metric-icon">💰</div>
+    </div>
+  `;
+}
+
+function renderKeyInsights(insights) {
+  const container = document.getElementById('key-insights');
+  if (!insights || insights.length === 0) {
+    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="icon">💡</div><div>No insights yet. Run demos and verify outcomes!</div></div>`;
+    return;
+  }
+  container.innerHTML = insights.map(insight => `
+    <div class="card" style="background:var(--bg-input);border-color:var(--border);">
+      <div style="font-size:28px;margin-bottom:10px;">${insight.icon}</div>
+      <div class="font-bold text-sm" style="color:var(--text-primary);margin-bottom:8px;">${insight.title}</div>
+      <div class="text-xs text-secondary" style="line-height:1.6;">${insight.description}</div>
+      <div class="badge badge-blue" style="margin-top:12px;display:inline-block;">${insight.metric}</div>
+    </div>
+  `).join('');
+}
+
+function renderStrategyTable(strategies) {
+  const container = document.getElementById('strategy-table');
+  if (!strategies || strategies.length === 0) {
+    container.innerHTML = `<div class="empty-state"><p>No strategy data yet.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      ${strategies.map(s => `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div>
+              <span class="font-semibold text-sm">${s.action_label}</span>
+              <span class="text-xs text-muted" style="margin-left:8px;">${s.count} outcomes</span>
+            </div>
+            <div style="display:flex;gap:12px;font-size:12px;">
+              <span class="text-muted">Avg Recovery: <span class="text-secondary font-bold">${s.avg_recovery_pct.toFixed(0)}%</span></span>
+              <span class="${s.success_rate >= 70 ? 'text-success' : 'text-danger'} font-bold">${s.success_rate}%</span>
+            </div>
+          </div>
+          ${confidenceBar(s.success_rate, s.success_rate >= 70 ? '#10b981' : s.success_rate >= 50 ? '#f59e0b' : '#ef4444')}
+          <div class="text-xs text-muted" style="margin-top:4px;">Total recovered: ${formatCurrency(s.total_recovered)} · Accuracy: ${s.avg_accuracy}%</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderAccuracyChart(trend) {
+  const container = document.getElementById('accuracy-chart');
+  if (!trend || trend.length === 0) {
+    container.innerHTML = `<div class="empty-state"><p>No accuracy data yet.</p></div>`;
+    return;
+  }
+
+  const W = container.offsetWidth || 400;
+  const H = 180;
+  const values = trend.map(t => t.accuracy);
+  const min = Math.min(...values, 0);
+  const max = Math.max(...values, 100);
+  const range = max - min || 1;
+
+  const points = trend.map((t, i) => ({
+    x: (i / Math.max(trend.length - 1, 1)) * (W - 40) + 20,
+    y: H - 20 - ((t.accuracy - min) / range) * (H - 40),
+    accuracy: t.accuracy,
+    success: t.successful,
+  }));
+
+  const polyline = points.map(p => `${p.x},${p.y}`).join(' ');
+  const area = `${points[0].x},${H - 10} ` + polyline + ` ${points[points.length-1].x},${H - 10}`;
+
+  container.innerHTML = `
+    <svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <!-- Grid lines -->
+      ${[25, 50, 75, 100].map(y => {
+        const cy = H - 20 - ((y - min) / range) * (H - 40);
+        return `<line x1="20" y1="${cy}" x2="${W-10}" y2="${cy}" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+                <text x="0" y="${cy + 4}" font-size="9" fill="var(--text-muted)">${y}</text>`;
+      }).join('')}
+      <!-- Area fill -->
+      <polygon points="${area}" fill="url(#areaGrad)"/>
+      <!-- Line -->
+      <polyline points="${polyline}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round"/>
+      <!-- Dots -->
+      ${points.map(p => `
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="${p.success ? '#10b981' : '#ef4444'}" stroke="var(--bg-card)" stroke-width="2"/>
+        <text x="${p.x}" y="${H - 2}" font-size="8" fill="var(--text-muted)" text-anchor="middle">${trend[points.indexOf(p)]?.date || ''}</text>
+      `).join('')}
+    </svg>
+    <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;">
+      <span><span style="color:#10b981">●</span> Successful</span>
+      <span><span style="color:#ef4444">●</span> Partial/Failed</span>
+    </div>
+  `;
+}
+
+function renderIncidentTypeTable(types) {
+  const container = document.getElementById('incident-type-table');
+  if (!types || types.length === 0) {
+    container.innerHTML = `<div class="empty-state"><p>No incident type data yet.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-container">
+      <table>
+        <thead><tr>
+          <th>Incident Type</th>
+          <th>Occurrences</th>
+          <th>Success Rate</th>
+          <th>Avg Recovery</th>
+          <th>Total Recovered</th>
+          <th>Best Strategy</th>
+        </tr></thead>
+        <tbody>
+          ${types.map(t => `<tr>
+            <td class="font-semibold text-primary">${t.type_label}</td>
+            <td class="text-secondary">${t.count}</td>
+            <td><span class="${t.success_rate >= 70 ? 'text-success' : 'text-danger'} font-bold">${t.success_rate}%</span></td>
+            <td class="text-secondary">${t.avg_recovery_pct.toFixed(0)}%</td>
+            <td class="text-success font-bold">${formatCurrency(t.total_recovered)}</td>
+            <td><span class="badge badge-blue">${t.best_strategy}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderOutcomesTable(outcomes) {
+  const container = document.getElementById('outcomes-table');
+  if (!outcomes || outcomes.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📚</div>
+        <div class="font-bold">No Learning Data Yet</div>
+        <p>Run Demo Mode scenarios and complete the full workflow to build learning data.</p>
+        <a href="/demo/" class="btn btn-primary" style="margin-top:16px;">🎮 Go to Demo Mode</a>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-container">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          <th>Incident Type</th>
+          <th>Action</th>
+          <th>Predicted</th>
+          <th>Actual</th>
+          <th>Accuracy</th>
+          <th>Outcome</th>
+          <th>Insight</th>
+        </tr></thead>
+        <tbody>
+          ${outcomes.map(o => {
+            const diff = (o.actual_recovery_pct - o.predicted_recovery_pct).toFixed(1);
+            return `<tr>
+              <td class="text-xs font-mono text-muted">${formatDate(o.created_at)}</td>
+              <td class="text-xs text-secondary">${o.incident_type?.replace(/_/g,' ')}</td>
+              <td class="text-xs"><span class="badge badge-blue">${o.action_type?.replace(/_/g,' ')}</span></td>
+              <td class="text-accent">${formatPct(o.predicted_recovery_pct)}</td>
+              <td class="text-success font-bold">${formatPct(o.actual_recovery_pct)}</td>
+              <td class="font-bold">${Math.round(o.accuracy_score * 100)}%</td>
+              <td>${o.was_successful ? '<span class="badge badge-resolved">✅ Success</span>' : '<span class="badge badge-medium">⚠️ Partial</span>'}</td>
+              <td class="text-xs text-muted" style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${o.insight}">${o.insight}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+loadLearning();
+</script>
+{% endblock %}

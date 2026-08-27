@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Demo Mode – Pulse AI Operations Agent{% endblock %}
+{% block nav_demo %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🎮 Demo Mode</h1>
+  <p class="page-subtitle">Experience the complete <strong>Detect → Investigate → Simulate → Decide → Act → Verify → Learn</strong> workflow with realistic synthetic scenarios</p>
+</div>
+
+<!-- Workflow Explainer -->
+<div class="card mb-24" style="background:linear-gradient(135deg,rgba(59,130,246,0.08) 0%,rgba(139,92,246,0.08) 100%);border-color:rgba(59,130,246,0.2);">
+  <div class="section-title mb-16">How It Works</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;">
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">🔍</div><div class="font-bold text-xs">Detect</div><div class="text-xs text-muted">Anomaly in metrics</div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">→</div>
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">🔬</div><div class="font-bold text-xs">Investigate</div><div class="text-xs text-muted">AI root cause</div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">→</div>
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">⚡</div><div class="font-bold text-xs">Simulate</div><div class="text-xs text-muted">Compare actions</div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">→</div>
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">🧠</div><div class="font-bold text-xs">Decide</div><div class="text-xs text-muted">Select best action</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;margin-top:12px;">
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;">↕</div>
+    <div></div>
+    <div></div>
+    <div></div>
+    <div></div>
+    <div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;">↕</div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;">
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">📚</div><div class="font-bold text-xs">Learn</div><div class="text-xs text-muted">Store outcome</div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">←</div>
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">✅</div><div class="font-bold text-xs">Verify</div><div class="text-xs text-muted">Measure result</div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">←</div>
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">⚙️</div><div class="font-bold text-xs">Act</div><div class="text-xs text-muted">Execute safely</div></div>
+    <div style="display:flex;align-items:center;justify-content:center;color:var(--text-muted)">←</div>
+    <div class="workflow-explain-step"><div style="font-size:24px;margin-bottom:6px;">👤</div><div class="font-bold text-xs">Approve</div><div class="text-xs text-muted">Human review</div></div>
+  </div>
+</div>
+
+<!-- Scenario Cards -->
+<div class="section-header mb-24">
+  <div class="section-title">Choose a Demo Scenario</div>
+  <span class="text-xs text-muted">Click any scenario to launch the full workflow</span>
+</div>
+
+<div class="grid-3 mb-24" id="scenarios-grid">
+  <div class="loading-overlay"><div class="spinner"></div></div>
+</div>
+
+<!-- Active Demo Incidents -->
+<div class="card">
+  <div class="section-header mb-16">
+    <div class="section-title">Active Demo Incidents</div>
+    <button class="btn btn-sm btn-ghost" onclick="loadDemoIncidents()">🔄 Refresh</button>
+  </div>
+  <div id="demo-incidents">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- Loading Modal -->
+<div id="launch-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;align-items:center;justify-content:center;">
+  <div class="card card-glass" style="max-width:400px;width:90%;text-align:center;padding:40px 32px;">
+    <div style="font-size:48px;margin-bottom:16px;" id="launch-icon">⚡</div>
+    <div class="font-bold" style="font-size:18px;margin-bottom:8px;" id="launch-title">Launching Scenario...</div>
+    <div class="text-secondary text-sm mb-24" id="launch-step">Initializing agent...</div>
+    <div class="progress-bar" style="width:100%;height:4px;">
+      <div class="progress-fill" id="launch-progress" style="width:0%;background:var(--gradient-primary);transition:width 0.5s ease;"></div>
+    </div>
+    <div class="text-xs text-muted" style="margin-top:16px;">All actions are simulated – no real data affected</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadScenarios() {
+  try {
+    const data = await apiGet('/api/demo/scenarios/');
+    renderScenarios(data.scenarios);
+  } catch (e) {
+    showToast('Failed to load scenarios', 'error');
+  }
+}
+
+function renderScenarios(scenarios) {
+  const grid = document.getElementById('scenarios-grid');
+  grid.innerHTML = scenarios.map(s => `
+    <div class="scenario-card" onclick="launchScenario('${s.id}', this)" id="scenario-${s.id}">
+      <span class="scenario-icon">${s.icon}</span>
+      <div class="scenario-title">${s.title}</div>
+      <div class="scenario-description">${s.description}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        ${severityBadge(s.severity)}
+        <span class="font-bold text-danger">${formatCurrency(s.revenue_at_risk)} at risk</span>
+      </div>
+      <div class="scenario-tags">
+        ${s.tags.map(t => `<span class="badge badge-purple">${t}</span>`).join('')}
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:16px;justify-content:center;">
+        🚀 Launch Scenario
+      </button>
+    </div>
+  `).join('');
+}
+
+async function launchScenario(scenarioId, cardEl) {
+  // Show loading modal
+  const modal = document.getElementById('launch-modal');
+  const icon = document.getElementById('launch-icon');
+  const title = document.getElementById('launch-title');
+  const step = document.getElementById('launch-step');
+  const progress = document.getElementById('launch-progress');
+  
+  const scenarioNames = {
+    payment_failure_spike: { name: 'Payment Failure Spike', icon: '💳' },
+    checkout_abandonment: { name: 'Checkout Abandonment', icon: '🛒' },
+    overdue_invoices: { name: 'Overdue Invoices', icon: '📄' },
+  };
+  
+  const info = scenarioNames[scenarioId] || { name: scenarioId, icon: '⚡' };
+  icon.textContent = info.icon;
+  title.textContent = `Launching: ${info.name}`;
+  modal.style.display = 'flex';
+  
+  const steps = [
+    { text: '🔍 Generating synthetic business data...', pct: 15 },
+    { text: '📊 Detecting anomaly in metrics...', pct: 30 },
+    { text: '🔬 AI investigating root cause...', pct: 55 },
+    { text: '⚡ Running counterfactual simulation...', pct: 75 },
+    { text: '🧠 Agent making decision...', pct: 90 },
+    { text: '✅ Scenario ready!', pct: 100 },
+  ];
+
+  let stepIdx = 0;
+  const stepInterval = setInterval(() => {
+    if (stepIdx < steps.length) {
+      step.textContent = steps[stepIdx].text;
+      progress.style.width = steps[stepIdx].pct + '%';
+      stepIdx++;
+    } else {
+      clearInterval(stepInterval);
+    }
+  }, 400);
+
+  try {
+    const result = await apiPost('/api/demo/run-scenario/', { scenario: scenarioId });
+    clearInterval(stepInterval);
+    progress.style.width = '100%';
+    step.textContent = '✅ Ready! Redirecting to incident...';
+    
+    setTimeout(() => {
+      modal.style.display = 'none';
+      const incidentId = result.incident?.id;
+      if (incidentId) {
+        window.location.href = `/incident/${incidentId}/`;
+      } else {
+        showToast('Scenario created! Check Dashboard.', 'success');
+        loadDemoIncidents();
+      }
+    }, 800);
+  } catch (e) {
+    clearInterval(stepInterval);
+    modal.style.display = 'none';
+    showToast('Failed to launch scenario: ' + e.message, 'error');
+  }
+}
+
+async function loadDemoIncidents() {
+  try {
+    const incidents = await apiGet('/api/incidents/?demo=true');
+    renderDemoIncidents(incidents);
+  } catch (e) {
+    showToast('Failed to load demo incidents', 'error');
+  }
+}
+
+function renderDemoIncidents(incidents) {
+  const container = document.getElementById('demo-incidents');
+  if (!incidents || incidents.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🎮</div>
+        <div class="font-bold">No Demo Scenarios Running</div>
+        <p>Launch a scenario above to begin the AI workflow demonstration.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="table-container">
+      <table>
+        <thead><tr>
+          <th>Scenario</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Revenue at Risk</th>
+          <th>Recovered</th>
+          <th>Started</th>
+          <th>Action</th>
+        </tr></thead>
+        <tbody>
+          ${incidents.map(inc => `<tr>
+            <td>
+              <div class="font-semibold text-sm text-primary">${inc.title}</div>
+              <span class="badge badge-purple" style="font-size:10px;">Demo</span>
+            </td>
+            <td>${severityBadge(inc.severity)}</td>
+            <td>${statusBadge(inc.status)}</td>
+            <td class="text-danger font-bold">${formatCurrency(inc.revenue_at_risk)}</td>
+            <td class="${parseFloat(inc.recovered_revenue) > 0 ? 'text-success font-bold' : 'text-muted'}">${parseFloat(inc.recovered_revenue) > 0 ? formatCurrency(inc.recovered_revenue) : '—'}</td>
+            <td class="text-xs text-muted">${formatRelativeTime(inc.detected_at)}</td>
+            <td>
+              <a href="/incident/${inc.id}/" class="btn btn-sm btn-primary">Continue →</a>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// Close modal on backdrop click
+document.getElementById('launch-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.style.display = 'none';
+});
+
+loadScenarios();
+loadDemoIncidents();
+</script>
+<style>
+.workflow-explain-step {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 8px;
+}
+</style>
+{% endblock %}

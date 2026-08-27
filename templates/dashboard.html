@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard – Pulse AI Operations Agent{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <h1 class="page-title">Business Operations Dashboard</h1>
+    <p class="page-subtitle">Real-time monitoring · AI-powered anomaly detection · Automated recovery</p>
+  </div>
+  <button class="btn btn-primary" onclick="refreshDashboard()" id="refresh-btn">
+    <span>🔄</span> Refresh
+  </button>
+</div>
+
+<!-- Key Metrics -->
+<div class="metrics-grid" id="metrics-grid">
+  <div class="loading-overlay"><div class="spinner"></div></div>
+</div>
+
+<!-- Health Score + Charts Row -->
+<div class="grid-2 mb-24">
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title">Business Health Score</div>
+      <span id="health-status-badge"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:24px;">
+      <div style="position:relative;width:100px;height:100px;">
+        <svg width="100" height="100" style="transform:rotate(-90deg)">
+          <circle class="ring-bg" cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="8"/>
+          <circle id="health-ring-fill" cx="50" cy="50" r="42" fill="none" stroke="url(#healthGrad)" stroke-width="8"
+            stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/>
+          <defs>
+            <linearGradient id="healthGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#10b981"/>
+              <stop offset="100%" style="stop-color:#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div id="health-score-text" style="font-size:22px;font-weight:800;color:var(--text-primary)">--</div>
+          <div style="font-size:10px;color:var(--text-muted)">/100</div>
+        </div>
+      </div>
+      <div style="flex:1">
+        <div id="health-breakdown" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title">Severity Breakdown</div>
+      <span class="text-xs text-muted">Active incidents</span>
+    </div>
+    <div id="severity-breakdown" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+</div>
+
+<!-- Recent Incidents Table -->
+<div class="card fade-in">
+  <div class="section-header mb-16">
+    <div class="section-title">Active & Recent Incidents</div>
+    <div style="display:flex;gap:8px;">
+      <select id="status-filter" class="filter-select" onchange="applyFilters()" style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-secondary);padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;">
+        <option value="">All Statuses</option>
+        <option value="detected">Detected</option>
+        <option value="investigating">Investigating</option>
+        <option value="awaiting_approval">Awaiting Approval</option>
+        <option value="acting">Acting</option>
+        <option value="resolved">Resolved</option>
+        <option value="closed">Closed</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-container" id="incidents-table-container">
+    <div class="loading-overlay"><div class="spinner"></div><span>Loading incidents...</span></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allIncidents = [];
+
+async function loadDashboard() {
+  try {
+    const data = await apiGet('/api/dashboard/');
+    renderMetrics(data);
+    renderHealthScore(data);
+    renderSeverityBreakdown(data.severity_breakdown);
+    renderIncidentsTable(data.recent_incidents);
+    allIncidents = data.recent_incidents;
+    
+    // Update LLM status
+    document.getElementById('llm-indicator').className = 'llm-indicator';
+    document.getElementById('llm-status-text').textContent = 'Fallback Mode';
+  } catch (e) {
+    showToast('Failed to load dashboard: ' + e.message, 'error');
+  }
+}
+
+function renderMetrics(data) {
+  const grid = document.getElementById('metrics-grid');
+  grid.innerHTML = `
+    <div class="metric-card danger">
+      <div class="metric-label">Revenue at Risk</div>
+      <div class="metric-value danger">${formatCurrency(data.revenue_at_risk)}</div>
+      <div class="metric-sub">${data.active_incidents} active incident${data.active_incidents !== 1 ? 's' : ''}</div>
+      <div class="metric-icon">⚠️</div>
+    </div>
+    <div class="metric-card success">
+      <div class="metric-label">Recovered Revenue</div>
+      <div class="metric-value success">${formatCurrency(data.recovered_revenue)}</div>
+      <div class="metric-sub">${data.resolved_incidents} incidents resolved</div>
+      <div class="metric-icon">💰</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Active Incidents</div>
+      <div class="metric-value accent">${data.active_incidents}</div>
+      <div class="metric-sub">of ${data.total_incidents} total</div>
+      <div class="metric-icon">🔥</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Agent Success Rate</div>
+      <div class="metric-value ${data.agent_success_rate >= 70 ? 'success' : data.agent_success_rate >= 50 ? '' : 'danger'}">${data.agent_success_rate}%</div>
+      <div class="metric-sub">${data.total_outcomes} outcomes tracked</div>
+      <div class="metric-icon">🎯</div>
+    </div>
+  `;
+}
+
+function renderHealthScore(data) {
+  const score = data.health_score;
+  const ring = document.getElementById('health-ring-fill');
+  const scoreText = document.getElementById('health-score-text');
+  const statusBadgeEl = document.getElementById('health-status-badge');
+  const breakdown = document.getElementById('health-breakdown');
+
+  scoreText.textContent = score;
+  
+  const statusColors = { healthy: '#10b981', warning: '#f59e0b', critical: '#ef4444' };
+  const color = statusColors[data.health_status] || '#3b82f6';
+  ring.style.stroke = color;
+  
+  // Animate ring
+  const circumference = 2 * Math.PI * 42;
+  const offset = circumference - (score / 100) * circumference;
+  setTimeout(() => {
+    ring.style.strokeDashoffset = offset;
+    ring.style.transition = 'stroke-dashoffset 1s ease';
+  }, 200);
+
+  const statusLabels = { healthy: '✅ Healthy', warning: '⚠️ Warning', critical: '🔴 Critical' };
+  statusBadgeEl.innerHTML = `<span class="badge ${data.health_status === 'healthy' ? 'badge-resolved' : data.health_status === 'warning' ? 'badge-medium' : 'badge-critical'}">${statusLabels[data.health_status]}</span>`;
+
+  breakdown.innerHTML = `
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span class="text-muted">Active Incidents</span>
+        <span class="text-secondary">${data.active_incidents}</span>
+      </div>
+      ${confidenceBar(Math.max(0, 100 - data.active_incidents * 10), '#ef4444')}
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span class="text-muted">Resolution Rate</span>
+        <span class="text-secondary">${data.total_incidents > 0 ? Math.round(data.resolved_incidents/data.total_incidents*100) : 0}%</span>
+      </div>
+      ${confidenceBar(data.total_incidents > 0 ? data.resolved_incidents/data.total_incidents*100 : 0)}
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span class="text-muted">Agent Success Rate</span>
+        <span class="text-secondary">${data.agent_success_rate}%</span>
+      </div>
+      ${confidenceBar(data.agent_success_rate, '#10b981')}
+    </div>
+  `;
+}
+
+function renderSeverityBreakdown(breakdown) {
+  const container = document.getElementById('severity-breakdown');
+  const levels = [
+    { key: 'critical', label: '🔴 Critical', color: '#ef4444' },
+    { key: 'high', label: '🟠 High', color: '#f97316' },
+    { key: 'medium', label: '🟡 Medium', color: '#f59e0b' },
+    { key: 'low', label: '🟢 Low', color: '#10b981' },
+  ];
+  const max = Math.max(...Object.values(breakdown), 1);
+
+  container.innerHTML = levels.map(({ key, label, color }) => `
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span class="text-secondary">${label}</span>
+        <span class="font-bold" style="color:${color}">${breakdown[key] || 0}</span>
+      </div>
+      ${confidenceBar((breakdown[key] || 0) / max * 100, color)}
+    </div>
+  `).join('');
+}
+
+function renderIncidentsTable(incidents) {
+  const container = document.getElementById('incidents-table-container');
+  if (!incidents || incidents.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🎉</div>
+        <div class="font-bold">No Active Incidents</div>
+        <p>All systems are operating normally. Try Demo Mode to see the agent in action.</p>
+        <a href="/demo/" class="btn btn-primary" style="margin-top:16px;">🎮 Launch Demo Mode</a>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Incident</th>
+          <th>Type</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Revenue at Risk</th>
+          <th>Recovered</th>
+          <th>Detected</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${incidents.map(inc => `
+          <tr>
+            <td>
+              <div class="font-semibold text-sm" style="color:var(--text-primary);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${inc.title}">${inc.title}</div>
+              ${inc.is_demo ? '<span class="badge badge-purple" style="font-size:10px;padding:1px 6px;">Demo</span>' : ''}
+            </td>
+            <td><span class="text-xs text-muted">${(inc.incident_type_display || inc.incident_type).replace('_', ' ')}</span></td>
+            <td>${severityBadge(inc.severity)}</td>
+            <td>${statusBadge(inc.status)}</td>
+            <td class="font-bold text-danger">${formatCurrency(inc.revenue_at_risk)}</td>
+            <td class="font-bold text-success">${inc.recovered_revenue > 0 ? formatCurrency(inc.recovered_revenue) : '<span class="text-muted">—</span>'}</td>
+            <td class="text-muted text-xs font-mono">${formatRelativeTime(inc.detected_at)}</td>
+            <td>
+              <a href="/incident/${inc.id}/" class="btn btn-sm btn-ghost">View →</a>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+function applyFilters() {
+  const status = document.getElementById('status-filter').value;
+  const filtered = status ? allIncidents.filter(i => i.status === status) : allIncidents;
+  renderIncidentsTable(filtered);
+}
+
+async function refreshDashboard() {
+  const btn = document.getElementById('refresh-btn');
+  setButtonLoading(btn, true);
+  await loadDashboard();
+  setButtonLoading(btn, false, '<span>🔄</span> Refresh');
+  showToast('Dashboard refreshed', 'success', 2000);
+}
+
+loadDashboard();
+// Auto-refresh every 30 seconds
+setInterval(loadDashboard, 30000);
+</script>
+{% endblock %}

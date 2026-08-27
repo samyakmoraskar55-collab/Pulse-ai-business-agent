@@ -1,0 +1,113 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Pulse – AI Business Operations Agent{% endblock %}</title>
+  <meta name="description" content="Pulse is an AI-powered business operations agent that monitors, detects, investigates, and resolves business anomalies autonomously.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <h1>⚡ Pulse</h1>
+        <p>AI Operations Agent</p>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="/" class="nav-link {% block nav_dashboard %}{% endblock %}" id="nav-dashboard">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="/demo/" class="nav-link {% block nav_demo %}{% endblock %}" id="nav-demo">
+          <span class="icon">🎮</span> Demo Mode
+        </a>
+        <div class="nav-section-label">Analysis</div>
+        <a href="/learning/" class="nav-link {% block nav_learning %}{% endblock %}" id="nav-learning">
+          <span class="icon">🧠</span> Agent Learning
+        </a>
+        <div class="nav-section-label">System</div>
+        <a href="/admin/" class="nav-link" target="_blank">
+          <span class="icon">⚙️</span> Admin Panel
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="llm-status">
+          <div class="llm-indicator" id="llm-indicator"></div>
+          <span id="llm-status-text">Checking LLM...</span>
+        </div>
+        <div class="text-xs text-muted mt-16" style="margin-top:8px;">
+          Workflow: Detect→Investigate→<br>Simulate→Decide→Act→Verify→Learn
+        </div>
+
+        <!-- Theme Toggle -->
+        <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()">
+          <span class="toggle-icon" id="theme-icon">🌙</span>
+          <span id="theme-label">Dark Mode</span>
+        </button>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07);">
+          <div style="font-size:10px;color:var(--text-muted);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">Developed by</div>
+          <div style="font-size:12px;font-weight:700;background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.4;">
+            Samyak Moraskar
+          </div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:2px;line-height:1.5;">
+            AI/ML Engineer &amp; Full Stack Dev<br>
+            <span style="color:#a78bfa;opacity:0.8;">✦ Gen AI</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="{% static 'js/utils.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+  <script>
+    // ─── Theme Toggle ───────────────────────────────────────────
+    function applyTheme(isLight) {
+      document.body.classList.toggle('light-theme', isLight);
+      const icon = document.getElementById('theme-icon');
+      const label = document.getElementById('theme-label');
+      if (icon) icon.textContent = isLight ? '☀️' : '🌙';
+      if (label) label.textContent = isLight ? 'Light Mode' : 'Dark Mode';
+    }
+
+    function toggleTheme() {
+      const isNowLight = !document.body.classList.contains('light-theme');
+      localStorage.setItem('pulse-theme', isNowLight ? 'light' : 'dark');
+      applyTheme(isNowLight);
+    }
+
+    // Apply saved theme on load
+    (function() {
+      const saved = localStorage.getItem('pulse-theme');
+      if (saved === 'light') applyTheme(true);
+    })();
+
+    // Check LLM status
+    fetch('/api/dashboard/').then(r => r.json()).then(data => {
+      // LLM status is shown based on whether API key is configured
+    }).catch(() => {});
+
+    // Check if using LLM or fallback
+    const llmIndicator = document.getElementById('llm-indicator');
+    const llmText = document.getElementById('llm-status-text');
+    
+    // Read from page data or default
+    fetch('/api/demo/scenarios/').then(r => r.json()).then(() => {
+      // API is up
+    }).catch(() => {});
+  </script>
+</body>
+</html>
