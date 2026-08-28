@@ -20,6 +20,7 @@ USE_X_FORWARDED_HOST = True
 USE_X_FORWARDED_PORT = True
 
 CSRF_TRUSTED_ORIGINS = [
+    'https://*.onrender.com',
     'https://*.vercel.app',
     'https://*.now.sh',
     'http://localhost:8000',

@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: pulse-ai-agent
+    runtime: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn pulse_project.wsgi:application"
+    plan: free
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DEBUG
+        value: "False"
+      - key: DEMO_MODE
+        value: "True"
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: "*"
+      - key: OPENAI_API_KEY
+        sync: false
