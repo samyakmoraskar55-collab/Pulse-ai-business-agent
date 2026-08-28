@@ -13,7 +13,11 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-pulse-dev-key-change-in-pr
 
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = ['*']
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+USE_X_FORWARDED_PORT = True
 
 CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
