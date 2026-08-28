@@ -49,7 +49,7 @@ class DecisionEngine:
 
         reasoning = (
             f"Selected '{recommended['action_label']}' with {recommended['confidence']*100:.0f}% confidence. "
-            f"Expected recovery: {recommended['recovery_percentage']:.0f}% (${recommended['estimated_recovery']:,.0f}). "
+            f"Expected recovery: {recommended['recovery_percentage']:.0f}% (₹{recommended['estimated_recovery']:,.0f}). "
             f"Risk score: {risk:.2f}. "
             f"{'Requires human approval due to financial impact.' if requires_approval else 'Cleared for auto-execution.'}"
         )

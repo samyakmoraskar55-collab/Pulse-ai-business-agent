@@ -54,7 +54,7 @@ class ActionExecutor:
             'transactions_recovered': recovered,
             'success_rate': round(success_rate * 100, 1),
             'recovered_amount': round(recovered_amount, 2),
-            'message': f"Retried {total} failed transactions. {recovered} recovered ({success_rate*100:.1f}% success rate). ${recovered_amount:,.2f} recovered.",
+            'message': f"Retried {total} failed transactions. {recovered} recovered ({success_rate*100:.1f}% success rate). ₹{recovered_amount:,.2f} recovered.",
             'details': {
                 'retry_strategy': params.get('retry_strategy', 'exponential_backoff'),
                 'gateway_switched': True,
@@ -82,7 +82,7 @@ class ActionExecutor:
             'discount_applied': f"{discount_pct}%",
             'coupon_code': coupon,
             'recovered_amount': round(recovered_amount, 2),
-            'message': f"Sent {discount_pct}% discount to {sent} customers. {converted} converted ({conversion_rate*100:.1f}%). ${recovered_amount:,.2f} recovered.",
+            'message': f"Sent {discount_pct}% discount to {sent} customers. {converted} converted ({conversion_rate*100:.1f}%). ₹{recovered_amount:,.2f} recovered.",
             'details': {
                 'coupon_code': coupon,
                 'valid_hours': params.get('valid_hours', 24),
@@ -108,7 +108,7 @@ class ActionExecutor:
             'response_rate': round(response_rate * 100, 1),
             'channel': params.get('channel', 'email'),
             'recovered_amount': round(recovered_amount, 2),
-            'message': f"Sent {sent} payment reminders via {params.get('channel', 'email')}. {responded} responded. ${recovered_amount:,.2f} expected recovery.",
+            'message': f"Sent {sent} payment reminders via {params.get('channel', 'email')}. {responded} responded. ₹{recovered_amount:,.2f} expected recovery.",
             'details': {
                 'template': params.get('template', 'standard_reminder'),
                 'personalized': params.get('personalized', True),
@@ -150,7 +150,7 @@ class ActionExecutor:
             'conversions': converted,
             'conversion_rate': round(conversion_rate * 100, 1),
             'recovered_amount': round(recovered_amount, 2),
-            'message': f"Sent cart recovery emails to {sent} customers. {converted} returned to complete purchase. ${recovered_amount:,.2f} recovered.",
+            'message': f"Sent cart recovery emails to {sent} customers. {converted} returned to complete purchase. ₹{recovered_amount:,.2f} recovered.",
             'details': {'template': 'cart_recovery_v2', 'personalized': True}
         }
 
@@ -165,7 +165,7 @@ class ActionExecutor:
             'refunds_issued': refund_count,
             'total_refunded': total_refunded,
             'recovered_amount': 0,
-            'message': f"Issued {refund_count} refunds totaling ${total_refunded:,.2f}. Customer satisfaction preserved.",
+            'message': f"Issued {refund_count} refunds totaling ₹{total_refunded:,.2f}. Customer satisfaction preserved.",
             'details': {'processing_time': '1-3 business days'}
         }
 

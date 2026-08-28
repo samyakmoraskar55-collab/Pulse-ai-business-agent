@@ -112,7 +112,7 @@ Respond with a JSON object containing:
                 'using_llm': False,
             },
             'overdue_invoices': {
-                'root_cause': f"${evidence.get('overdue_amount', 85000):,.0f} in B2B invoices are overdue, "
+                'root_cause': f"₹{evidence.get('overdue_amount', 85000):,.0f} in B2B invoices are overdue, "
                               f"with {evidence.get('overdue_count', 23)} invoices past their due date. "
                               f"The average days overdue is {evidence.get('avg_days_overdue', 18)} days. "
                               f"Top 3 customers account for 65% of overdue balance, suggesting "
@@ -155,7 +155,7 @@ Respond with a JSON object containing:
             },
             'refund_anomaly': {
                 'root_cause': f"Refund rate has spiked to {evidence.get('refund_rate', 0.12)*100:.1f}% "
-                              f"affecting ${evidence.get('refund_amount', 18000):,.0f} in transactions. "
+                              f"affecting ₹{evidence.get('refund_amount', 18000):,.0f} in transactions. "
                               f"Product category analysis shows {evidence.get('top_category', 'Electronics')} "
                               f"accounts for 58% of refunds, suggesting a quality or description issue.",
                 'recommendation': "Pause new orders for affected product category pending quality review. "

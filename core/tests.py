@@ -358,12 +358,14 @@ class APITests(TestCase):
         self.assertIsInstance(response.json(), list)
 
     def test_demo_scenarios_api(self):
-        """Demo scenarios API should return list of scenarios"""
+        """Demo scenarios API should return list of scenarios with rupee formatting"""
         response = self.client.get('/api/demo/scenarios/')
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertIn('scenarios', data)
         self.assertEqual(len(data['scenarios']), 3)
+        for s in data['scenarios']:
+            self.assertIn('₹', s['description'])
 
     def test_run_demo_scenario(self):
         """Running a demo scenario should create an incident"""
@@ -430,3 +432,25 @@ class APITests(TestCase):
         self.assertTrue(verify_data['success'])
         self.assertIn('verification', verify_data)
         self.assertIn('insight', verify_data)
+
+
+class AdminPanelTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.admin_user = User.objects.create_superuser('admin_test', 'admin@example.com', 'testpass123')
+        self.client.force_login(self.admin_user)
+
+    def test_admin_pages_render(self):
+        """Admin pages should render with 200 status code without context copy errors"""
+        urls = [
+            '/admin/',
+            '/admin/auth/group/',
+            '/admin/auth/group/add/',
+            '/admin/auth/user/',
+            '/admin/auth/user/add/',
+            '/admin/core/incident/',
+            '/admin/core/incident/add/',
+        ]
+        for url in urls:
+            response = self.client.get(url, HTTP_HOST='localhost')
+            self.assertEqual(response.status_code, 200, f"Failed for {url}")

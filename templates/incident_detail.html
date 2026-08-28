@@ -264,7 +264,7 @@ function renderIncident(data) {
   document.getElementById('inc-revenue-at-risk').textContent = formatCurrencyFull(data.revenue_at_risk);
   const recovered = parseFloat(data.recovered_revenue);
   const atRisk = parseFloat(data.revenue_at_risk);
-  document.getElementById('inc-recovered').textContent = recovered > 0 ? formatCurrencyFull(recovered) : '$0';
+  document.getElementById('inc-recovered').textContent = recovered > 0 ? formatCurrencyFull(recovered) : '₹0';
   
   const pct = atRisk > 0 ? Math.min(100, (recovered / atRisk) * 100) : 0;
   document.getElementById('recovery-pct-text').textContent = formatPct(pct);

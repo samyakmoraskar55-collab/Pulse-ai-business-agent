@@ -199,8 +199,8 @@ class LearningEngine:
                 'icon': '💰',
                 'title': f"Highest Impact: {most_recovered['type_label']}",
                 'description': f"{most_recovered['type_label']} incidents have generated the most recovery: "
-                               f"${most_recovered['total_recovered']:,.0f} recovered across {most_recovered['count']} incidents.",
-                'metric': f"${most_recovered['total_recovered']:,.0f}",
+                               f"₹{most_recovered['total_recovered']:,.0f} recovered across {most_recovered['count']} incidents.",
+                'metric': f"₹{most_recovered['total_recovered']:,.0f}",
             })
 
         if success_rate >= 70:

@@ -49,13 +49,18 @@ function getCookie(name) {
 // ─── Formatting ───────────────────────────────────────────────────────────
 
 function formatCurrency(amount) {
-  if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
-  if (amount >= 1000) return `$${(amount / 1000).toFixed(1)}K`;
-  return `$${parseFloat(amount).toFixed(0)}`;
+  if (amount === null || amount === undefined || isNaN(amount)) return '₹0';
+  const num = parseFloat(amount);
+  if (num === 0) return '₹0';
+  if (Math.abs(num) >= 10000000) return `₹${(num / 10000000).toFixed(1).replace(/\.0$/, '')}Cr`;
+  if (Math.abs(num) >= 100000) return `₹${(num / 100000).toFixed(1).replace(/\.0$/, '')}L`;
+  if (Math.abs(num) >= 1000) return `₹${(num / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  return `₹${num.toFixed(0)}`;
 }
 
 function formatCurrencyFull(amount) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(amount);
+  if (amount === null || amount === undefined || isNaN(amount)) return '₹0';
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount);
 }
 
 function formatPct(value) { return `${parseFloat(value).toFixed(1)}%`; }

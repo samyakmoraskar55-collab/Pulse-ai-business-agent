@@ -334,7 +334,7 @@ def demo_scenarios(request):
             {
                 'id': 'payment_failure_spike',
                 'title': 'Payment Failure Spike',
-                'description': 'Payment gateway failures affecting 40% of transactions, putting $22,500 at risk',
+                'description': 'Payment gateway failures affecting 40% of transactions, putting ₹22,500 at risk',
                 'severity': 'critical',
                 'revenue_at_risk': 22500,
                 'icon': '💳',
@@ -343,7 +343,7 @@ def demo_scenarios(request):
             {
                 'id': 'checkout_abandonment',
                 'title': 'Checkout Abandonment Surge',
-                'description': 'Cart abandonment rate jumped to 68%, $23,400 in recoverable revenue',
+                'description': 'Cart abandonment rate jumped to 68%, ₹23,400 in recoverable revenue',
                 'severity': 'high',
                 'revenue_at_risk': 23400,
                 'icon': '🛒',
@@ -352,7 +352,7 @@ def demo_scenarios(request):
             {
                 'id': 'overdue_invoices',
                 'title': 'Overdue B2B Invoices',
-                'description': '$85,000 in overdue invoices across 23 enterprise accounts',
+                'description': '₹85,000 in overdue invoices across 23 enterprise accounts',
                 'severity': 'high',
                 'revenue_at_risk': 85000,
                 'icon': '📄',
@@ -412,12 +412,12 @@ def _create_demo_incident(scenario: str) -> 'Incident':
             },
         },
         'overdue_invoices': {
-            'title': 'B2B Invoice Collection Alert – $85K Overdue',
+            'title': 'B2B Invoice Collection Alert – ₹85K Overdue',
             'incident_type': 'overdue_invoices',
             'severity': 'high',
             'revenue_at_risk': Decimal('85000.00'),
             'anomaly_score': 3.8,
-            'description': 'Enterprise invoice overdue amount has crossed critical threshold. 23 invoices totaling $85,000 are past due date.',
+            'description': 'Enterprise invoice overdue amount has crossed critical threshold. 23 invoices totaling ₹85,000 are past due date.',
             'evidence': {
                 'overdue_amount': 85000,
                 'overdue_count': 23,

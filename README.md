@@ -61,7 +61,7 @@ Navigate to the **Demo** tab and click any scenario to experience the full workf
 
 1. **Payment Failure Spike** – 40% payment failure rate, agent investigates, retries payments
 2. **Checkout Abandonment** – High cart abandonment, agent recommends discount campaign
-3. **Overdue Invoices** – $85K in overdue B2B invoices, agent sends escalation reminders
+3. **Overdue Invoices** – ₹85K in overdue B2B invoices, agent sends escalation reminders
 
 ## API Endpoints
 
